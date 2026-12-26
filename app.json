@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "SpendWise",
+    "slug": "spendwise",
+    "scheme": "spendwise",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      "expo-status-bar",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

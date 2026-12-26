@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.env*
+!.env.example
+*.db
+*.sqlite
+.DS_Store
+*.log

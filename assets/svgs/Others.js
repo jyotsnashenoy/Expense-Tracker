@@ -1,0 +1,15 @@
+import * as React from "react";
+import Svg, { Path } from "react-native-svg";
+const SVGComponent = (props) => (
+  <Svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={32}
+    height={32}
+    fill="#000000"
+    viewBox="0 0 256 256"
+    {...props}
+  >
+    <Path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z" />
+  </Svg>
+);
+export default SVGComponent;

@@ -1,0 +1,72 @@
+export const lightColors = {
+  background: '#F7F7F7',
+  surface: '#FFFFFF',
+  fill: '#F0F0F0',
+  border: '#E6E6E6',
+  pressed: '#E0E0E0',
+  textPrimary: '#1F2933',
+  textSecondary: '#6B7280',
+  charcoal: '#1F2933',
+  onCharcoal: '#FFFFFF',
+  expense: '#E53935',
+  warning: '#F59E0B',
+  tabActive: '#0F766E',
+  fabBg: '#1F2933',
+  fabIcon: '#FFFFFF',
+  summaryCard: '#1F2933',
+  summaryBorder: '#1F2933',
+  progressFill: '#FFFFFF',
+};
+
+export const darkColors = {
+  background: '#0F1318',
+  surface: '#181E26',
+  fill: '#222B36',
+  border: '#2A333F',
+  pressed: '#2A333F',
+  textPrimary: '#F3F4F6',
+  textSecondary: '#A0A9B8',
+  charcoal: '#F3F4F6',
+  onCharcoal: '#0F1318',
+  expense: '#FF6B6B',
+  warning: '#F59E0B',
+  tabActive: '#2DD4BF',
+  fabBg: '#2DD4BF',
+  fabIcon: '#0F1318',
+  summaryCard: '#222B36',
+  summaryBorder: '#2A333F',
+  progressFill: '#2DD4BF',
+};
+
+const DARK_CATEGORY_COLORS = {
+  '#7E57C2': '#A78BFA',
+  '#42A5F5': '#60A5FA',
+  '#FF7043': '#FF8A65',
+  '#66BB6A': '#81C784',
+  '#EC407A': '#F472B6',
+  '#78909C': '#94A3B8',
+};
+
+export const getCategoryColor = (hex, isDark) =>
+  isDark && hex ? DARK_CATEGORY_COLORS[hex.toUpperCase()] || hex : hex;
+
+export const colors = lightColors;
+
+export const fonts = {
+  regular: 'Geist-Regular',
+  semibold: 'Geist-SemiBold',
+  bold: 'Geist-Bold',
+};
+
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 };
+export const radius = { input: 12, card: 16, chip: 20, button: 28 };
+
+export const CURRENCY = '₹';
+
+export const formatMoney = (n) => {
+  const isWhole = Number.isInteger(n);
+  return `${CURRENCY}${n.toLocaleString('en-IN', {
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
