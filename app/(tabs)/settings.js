@@ -3,8 +3,9 @@ import { View, Text, TextInput, Pressable, ScrollView, Modal, StyleSheet, Alert 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { File } from 'expo-file-system';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, CURRENCY, formatMoney } from '../../assets/theme';
+import { fonts, spacing, radius, CURRENCY, formatMoney, numeric } from '../../assets/theme';
 import { getBudget, setBudget, getSetting, setSetting } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
 
@@ -56,6 +57,12 @@ export default function SettingsScreen() {
         text: 'Reset',
         style: 'destructive',
         onPress: async () => {
+          const photos = await db.getAllAsync('SELECT photo_uri FROM expenses WHERE photo_uri IS NOT NULL');
+          for (const p of photos) {
+            try {
+              new File(p.photo_uri).delete();
+            } catch {}
+          }
           await db.execAsync('DELETE FROM expenses; DELETE FROM budgets;');
           setBudgetState(0);
         },
@@ -198,7 +205,7 @@ const makeStyles = (colors) =>
     rowLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     rowRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     rowText: { fontFamily: fonts.semibold, color: colors.textPrimary },
-    rowValue: { fontFamily: fonts.semibold, color: colors.textSecondary },
+    rowValue: { fontFamily: fonts.semibold, color: colors.textSecondary, ...numeric },
     segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.chip, padding: 4, borderWidth: 1, borderColor: colors.border },
     segBtn: { flex: 1, paddingVertical: spacing.xs + 4, borderRadius: radius.chip, alignItems: 'center' },
     segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },

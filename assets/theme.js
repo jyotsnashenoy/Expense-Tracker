@@ -1,9 +1,9 @@
 export const lightColors = {
-  background: '#F7F7F7',
+  background: '#F6F7F9',
   surface: '#FFFFFF',
-  fill: '#F0F0F0',
-  border: '#E6E6E6',
-  pressed: '#E0E0E0',
+  fill: '#EEF0F4',
+  border: '#E3E7ED',
+  pressed: '#DCE1E8',
   textPrimary: '#1F2933',
   textSecondary: '#6B7280',
   charcoal: '#1F2933',
@@ -62,6 +62,8 @@ export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 };
 export const radius = { input: 12, card: 16, chip: 20, button: 28 };
 
 export const CURRENCY = '₹';
+
+export const numeric = { fontVariant: ['tabular-nums'] };
 
 export const formatMoney = (n) => {
   const isWhole = Number.isInteger(n);

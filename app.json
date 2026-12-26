@@ -7,9 +7,19 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Geist-Regular.ttf",
+            "./assets/fonts/geist_semibold.ttf",
+            "./assets/fonts/Geist-Bold.ttf"
+          ]
+        }
+      ],
       "expo-status-bar",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-splash-screen"
     ]
   }
 }

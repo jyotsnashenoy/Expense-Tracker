@@ -123,14 +123,24 @@ export const getPeriodByCategoryRange = (db, startDate, endDate) =>
     [startDate, endDate]
   );
 
-export const getMonthlyTrend = (db, sinceMonth) =>
+export const getMonthlyTrend = (db, sinceMonth, endMonth) =>
   db.getAllAsync(
     `SELECT substr(date, 1, 7) AS month, COALESCE(SUM(amount), 0) AS total
      FROM expenses
-     WHERE substr(date, 1, 7) >= ?
+     WHERE substr(date, 1, 7) >= ? AND substr(date, 1, 7) <= ?
      GROUP BY month
      ORDER BY month ASC`,
-    [sinceMonth]
+    [sinceMonth, endMonth]
+  );
+
+export const getDailyTrend = (db, startDate, endDate) =>
+  db.getAllAsync(
+    `SELECT date AS day, COALESCE(SUM(amount), 0) AS total
+     FROM expenses
+     WHERE date >= ? AND date <= ?
+     GROUP BY day
+     ORDER BY day ASC`,
+    [startDate, endDate]
   );
 
 export const getAllCategories = (db) =>

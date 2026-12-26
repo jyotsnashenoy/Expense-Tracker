@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, Modal, PanResponder, StyleSheet, Alert, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList, Modal, PanResponder, Animated, StyleSheet, Alert, Platform } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { File } from 'expo-file-system';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, formatMoney, getCategoryColor } from '../../assets/theme';
+import { fonts, spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import { getAllExpenses, deleteExpense, getCategories, groupExpensesByDate, toDay } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
 import ExpenseRow from '../../src/components/ExpenseRow';
@@ -20,7 +20,7 @@ export default function TransactionsScreen() {
   const params = useLocalSearchParams();
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const [allItems, setAllItems] = useState([]);
+  const [allItems, setAllItems] = useState(null);
   const [categories, setCategories] = useState([]);
   const [dateMode, setDateMode] = useState('month'); // 'month' | 'range'
   const [selectedCat, setSelectedCat] = useState(null);
@@ -33,14 +33,26 @@ export default function TransactionsScreen() {
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState('');
 
+  const slideY = useRef(new Animated.Value(400)).current;
+
+  const openSheet = (name) => {
+    setSheet(name);
+    slideY.setValue(400);
+    Animated.timing(slideY, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+  };
+
+  const closeSheet = () => {
+    setPickerTarget(null);
+    Animated.timing(slideY, { toValue: 400, duration: 180, useNativeDriver: true }).start(() => {
+      setSheet(null);
+    });
+  };
+
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => g.dy > 8,
       onPanResponderRelease: (_, g) => {
-        if (g.dy > 60) {
-          setPickerTarget(null);
-          setSheet(null);
-        }
+        if (g.dy > 60) closeSheet();
       },
     })
   ).current;
@@ -66,6 +78,7 @@ export default function TransactionsScreen() {
   useFocusEffect(load);
 
   const dayGroups = useMemo(() => {
+    if (!allItems) return [];
     const monthPrefix = toDay().slice(0, 7);
     const fromStr = toDay(fromDate);
     const toStr = toDay(toDate);
@@ -117,11 +130,6 @@ export default function TransactionsScreen() {
     }
   };
 
-  const closeSheet = () => {
-    setPickerTarget(null);
-    setSheet(null);
-  };
-
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <FlatList
@@ -132,7 +140,7 @@ export default function TransactionsScreen() {
           <View style={styles.headerWrap}>
             <View style={styles.titleRow}>
               <Text style={styles.title}>Transactions</Text>
-              <Pressable onPress={() => { setShowSearch((s) => !s); setQuery(''); }} hitSlop={8}>
+              <Pressable onPress={() => { setShowSearch((s) => !s); setQuery(''); }} hitSlop={8} accessibilityLabel="Search transactions" accessibilityRole="button">
                 <Icons.Search fill={colors.charcoal} width={22} height={22} />
               </Pressable>
             </View>
@@ -154,7 +162,7 @@ export default function TransactionsScreen() {
                 <Text style={[styles.pillText, dateMode === 'month' && { color: colors.onCharcoal }]}>This month</Text>
               </Pressable>
               <Pressable
-                onPress={() => setSheet('category')}
+                onPress={() => openSheet('category')}
                 style={[styles.pill, selectedCat && { backgroundColor: colors.charcoal, borderColor: colors.charcoal }]}
               >
                 <Text style={[styles.pillText, selectedCat && { color: colors.onCharcoal }]}>
@@ -162,7 +170,7 @@ export default function TransactionsScreen() {
                 </Text>
               </Pressable>
               <Pressable
-                onPress={() => { setDraftFrom(fromDate); setDraftTo(toDate); setSheet('range'); }}
+                onPress={() => { setDraftFrom(fromDate); setDraftTo(toDate); openSheet('range'); }}
                 style={[styles.pill, dateMode === 'range' && { backgroundColor: colors.charcoal, borderColor: colors.charcoal }]}
               >
                 <Text style={[styles.pillText, dateMode === 'range' && { color: colors.onCharcoal }]}>
@@ -173,11 +181,13 @@ export default function TransactionsScreen() {
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.emptyCard}>
-            <Text style={styles.muted}>
-              {allItems.length === 0 ? 'No expenses yet. Tap + to add one.' : 'No matching expenses.'}
-            </Text>
-          </View>
+          allItems === null ? null : (
+            <View style={styles.emptyCard}>
+              <Text style={styles.muted}>
+                {allItems.length === 0 ? 'No expenses yet. Tap + to add one.' : 'No matching expenses.'}
+              </Text>
+            </View>
+          )
         }
         renderItem={({ item: group }) => (
           <View style={styles.groupWrap}>
@@ -206,14 +216,14 @@ export default function TransactionsScreen() {
         <Icons.Plus fill={colors.fabIcon} width={28} height={28} />
       </Pressable>
 
-      <Modal visible={sheet === 'category'} transparent animationType="slide" statusBarTranslucent onRequestClose={closeSheet}>
+      <Modal visible={sheet === 'category'} transparent animationType="fade" statusBarTranslucent onRequestClose={closeSheet}>
         <Pressable style={styles.sheetBackdrop} onPress={closeSheet}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Animated.View style={[styles.sheet, { transform: [{ translateY: slideY }] }]} onStartShouldSetResponder={() => true}>
             <View {...panResponder.panHandlers} style={styles.sheetTop}>
               <View style={styles.handle} />
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Select category</Text>
-                <Pressable onPress={closeSheet} hitSlop={8}>
+                <Pressable onPress={closeSheet} hitSlop={8} accessibilityLabel="Close" accessibilityRole="button">
                   <Icons.Close fill={colors.charcoal} width={22} height={22} />
                 </Pressable>
               </View>
@@ -241,18 +251,18 @@ export default function TransactionsScreen() {
             <Pressable style={styles.clearBtn} onPress={() => { setSelectedCat(null); closeSheet(); }}>
               <Text style={styles.pillText}>Show all categories</Text>
             </Pressable>
-          </Pressable>
+          </Animated.View>
         </Pressable>
       </Modal>
 
-      <Modal visible={sheet === 'range'} transparent animationType="slide" statusBarTranslucent onRequestClose={closeSheet}>
+      <Modal visible={sheet === 'range'} transparent animationType="fade" statusBarTranslucent onRequestClose={closeSheet}>
         <Pressable style={styles.sheetBackdrop} onPress={closeSheet}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Animated.View style={[styles.sheet, { transform: [{ translateY: slideY }] }]} onStartShouldSetResponder={() => true}>
             <View {...panResponder.panHandlers} style={styles.sheetTop}>
               <View style={styles.handle} />
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Date range</Text>
-                <Pressable onPress={closeSheet} hitSlop={8}>
+                <Pressable onPress={closeSheet} hitSlop={8} accessibilityLabel="Close" accessibilityRole="button">
                   <Icons.Close fill={colors.charcoal} width={22} height={22} />
                 </Pressable>
               </View>
@@ -310,7 +320,7 @@ export default function TransactionsScreen() {
             >
               <Text style={[styles.applyText, { color: isDark ? '#0F1318' : '#FFFFFF' }]}>Apply</Text>
             </Pressable>
-          </Pressable>
+          </Animated.View>
         </Pressable>
       </Modal>
     </SafeAreaView>
@@ -334,7 +344,7 @@ const makeStyles = (colors) =>
     monthHeader: { fontFamily: fonts.bold, fontSize: 13, color: colors.textSecondary, textTransform: 'uppercase' },
     dayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     dayLabel: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary },
-    dayTotal: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary },
+    dayTotal: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary, textAlign: 'right', ...numeric },
     dayCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
     divider: { borderTopWidth: 1, borderTopColor: colors.border },
     fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: 56, height: 56, borderRadius: radius.button, backgroundColor: colors.fabBg, alignItems: 'center', justifyContent: 'center' },
@@ -346,7 +356,7 @@ const makeStyles = (colors) =>
     sheetTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
     catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     catTile: { width: '31%', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md, paddingHorizontal: spacing.xs, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-    catTileText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textPrimary },
+    catTileText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
     clearBtn: { alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.input, borderWidth: 1, borderColor: colors.border },
     presets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     datePair: { flexDirection: 'row', gap: spacing.sm },

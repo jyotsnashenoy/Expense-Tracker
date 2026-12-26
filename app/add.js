@@ -10,6 +10,7 @@ import {
   Platform,
   Image,
   KeyboardAvoidingView,
+  ToastAndroid,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -18,7 +19,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Icons from '../assets';
-import { fonts, spacing, radius, CURRENCY, getCategoryColor } from '../assets/theme';
+import { fonts, spacing, radius, CURRENCY, getCategoryColor, numeric } from '../assets/theme';
 import { getCategories, addExpense, getExpenseById, updateExpense, deleteExpense, toDay } from '../src/db/queries';
 import { useTheme } from '../src/context/ThemeContext';
 
@@ -41,6 +42,7 @@ export default function AddExpenseScreen() {
   const [note, setNote] = useState('');
   const [photoUri, setPhotoUri] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [amountFocused, setAmountFocused] = useState(!isEdit);
   const photoUriRef = useRef(null);
   const originalPhotoRef = useRef(null);
   const savedRef = useRef(false);
@@ -127,6 +129,7 @@ export default function AddExpenseScreen() {
         }
       } else {
         await addExpense(db, payload);
+        if (Platform.OS === 'android') ToastAndroid.show('Saved', ToastAndroid.SHORT);
       }
       savedRef.current = true;
       router.back();
@@ -185,8 +188,10 @@ export default function AddExpenseScreen() {
                 style={[styles.amountInput, amount.length > 0 && { color: colors.expense }]}
                 value={amount}
                 onChangeText={onAmountChange}
+                onFocus={() => setAmountFocused(true)}
+                onBlur={() => setAmountFocused(false)}
                 keyboardType="decimal-pad"
-                placeholder="0"
+                placeholder={amountFocused ? '' : '0'}
                 placeholderTextColor={colors.textSecondary}
                 selectionColor={colors.tabActive}
                 autoFocus={!isEdit}
@@ -204,13 +209,14 @@ export default function AddExpenseScreen() {
                 <Pressable
                   key={c.id}
                   onPress={() => setCategoryId(c.id)}
-                  style={[
+                  style={({ pressed }) => [
                     styles.catTile,
                     selected && {
                       borderWidth: 2,
                       borderColor: catColor,
                       backgroundColor: `${catColor}${isDark ? '29' : '20'}`,
                     },
+                    pressed && styles.pressed,
                   ]}
                 >
                   <View style={[styles.catBadge, { backgroundColor: `${catColor}${isDark ? '29' : '20'}` }]}>
@@ -271,6 +277,8 @@ export default function AddExpenseScreen() {
                   <Image source={{ uri: photoUri }} style={styles.preview} />
                   <Pressable
                     style={styles.removePhoto}
+                    accessibilityLabel="Remove photo"
+                    accessibilityRole="button"
                     onPress={() => {
                       if (photoUri !== originalPhotoRef.current) removeFile(photoUri);
                       setPhotoUri(null);
@@ -291,11 +299,15 @@ export default function AddExpenseScreen() {
 
         <View style={styles.footer}>
           <Pressable
-            style={[styles.button, { backgroundColor: colors.tabActive }, !canSave && styles.disabled]}
+            style={({ pressed }) => [
+              styles.button,
+              { backgroundColor: canSave ? colors.tabActive : isDark ? '#2A333F' : '#E5E7EB' },
+              pressed && canSave && styles.pressed,
+            ]}
             disabled={!canSave}
             onPress={save}
           >
-            <Text style={[styles.buttonText, { color: isDark ? '#0F1318' : '#FFFFFF' }]}>
+            <Text style={[styles.buttonText, { color: canSave ? (isDark ? '#0F1318' : '#FFFFFF') : colors.textSecondary }]}>
               {isEdit ? 'Update expense' : 'Save expense'}
             </Text>
           </Pressable>
@@ -312,17 +324,18 @@ const makeStyles = (colors) =>
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4 },
     headerTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
     headerSpacer: { width: 22 },
-    content: { padding: spacing.md, gap: spacing.md },
-    amountWrap: { alignItems: 'center', paddingVertical: spacing.sm, gap: spacing.xs },
+    content: { padding: spacing.md, gap: spacing.sm },
+    amountWrap: { alignItems: 'center', paddingVertical: 0, gap: 2 },
     amountLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
     amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-    currency: { fontFamily: fonts.bold, fontSize: 40, color: colors.textSecondary },
-    amountInput: { fontFamily: fonts.bold, fontSize: 40, color: colors.textSecondary, minWidth: 40, textAlign: 'center', padding: 0 },
+    currency: { fontFamily: fonts.bold, fontSize: 40, color: colors.textSecondary, ...numeric },
+    amountInput: { fontFamily: fonts.bold, fontSize: 40, color: colors.textSecondary, minWidth: 40, textAlign: 'center', padding: 0, ...numeric },
     sectionLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textPrimary },
     catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    catTile: { width: '31%', height: 88, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card },
+    catTile: { width: '31%', height: 76, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card },
     catBadge: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    catName: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textPrimary },
+    catName: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
     card: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
     cardSection: { padding: spacing.md, gap: spacing.sm },
     divider: { borderTopWidth: 1, borderTopColor: colors.border },
@@ -330,13 +343,12 @@ const makeStyles = (colors) =>
     dateText: { fontFamily: fonts.semibold, color: colors.textPrimary },
     dateChips: { flexDirection: 'row', gap: spacing.sm },
     dateChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-    dateChipText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textPrimary },
+    dateChipText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
     noteInput: { fontFamily: fonts.regular, color: colors.textPrimary, padding: 0 },
     previewWrap: { position: 'relative', alignSelf: 'flex-start' },
     preview: { width: 100, height: 100, borderRadius: radius.input },
     removePhoto: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.charcoal, alignItems: 'center', justifyContent: 'center' },
-    footer: { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
+    footer: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
     button: { borderRadius: radius.button, padding: spacing.md, alignItems: 'center' },
-    disabled: { opacity: 0.45 },
     buttonText: { fontFamily: fonts.semibold, fontSize: 15 },
   });

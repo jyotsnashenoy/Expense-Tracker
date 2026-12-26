@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Appearance } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { lightColors, darkColors } from '../../assets/theme';
-import { getSetting, setSetting } from '../db/queries';
+import { setSetting } from '../db/queries';
 
 const ThemeContext = createContext({
   mode: 'light',
@@ -11,19 +11,25 @@ const ThemeContext = createContext({
   setTheme: () => {},
 });
 
+const readSavedThemeSync = (db) => {
+  try {
+    const row = db.getFirstSync('SELECT value FROM settings WHERE key = ?', ['theme']);
+    if (row?.value === 'dark' || row?.value === 'light') return row.value;
+  } catch {}
+  return 'light';
+};
+
 export function ThemeProvider({ children }) {
   const db = useSQLiteContext();
-  const [mode, setMode] = useState('light');
+  const [mode, setMode] = useState(() => {
+    const initial = readSavedThemeSync(db);
+    Appearance.setColorScheme(initial);
+    return initial;
+  });
 
   useEffect(() => {
-    Appearance.setColorScheme('light');
-    getSetting(db, 'theme').then((saved) => {
-      if (saved === 'dark' || saved === 'light') {
-        setMode(saved);
-        Appearance.setColorScheme(saved);
-      }
-    });
-  }, [db]);
+    Appearance.setColorScheme(mode);
+  }, [mode]);
 
   const setTheme = async (next) => {
     setMode(next);

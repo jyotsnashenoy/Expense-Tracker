@@ -39,6 +39,8 @@ export async function initDb(db) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
+    CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category_id);
   `);
 
   const row = await db.getFirstAsync('SELECT COUNT(*) AS n FROM categories');

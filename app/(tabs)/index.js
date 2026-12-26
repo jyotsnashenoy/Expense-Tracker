@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, formatMoney, getCategoryColor } from '../../assets/theme';
+import { fonts, spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import {
   getMonthTotal,
   getTodayTotal,
@@ -20,15 +20,15 @@ import ExpenseRow from '../../src/components/ExpenseRow';
 export default function HomeScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
   const [name, setName] = useState('');
-  const [total, setTotal] = useState(0);
-  const [todayTotal, setTodayTotal] = useState(0);
-  const [weekTotal, setWeekTotal] = useState(0);
-  const [budget, setBudget] = useState(0);
+  const [total, setTotal] = useState(null);
+  const [todayTotal, setTodayTotal] = useState(null);
+  const [weekTotal, setWeekTotal] = useState(null);
+  const [budget, setBudget] = useState(null);
   const [categories, setCategories] = useState([]);
-  const [recent, setRecent] = useState([]);
+  const [recent, setRecent] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,10 +42,12 @@ export default function HomeScreen() {
     }, [db])
   );
 
-  const ratio = budget > 0 ? total / budget : 0;
+  const safeTotal = total ?? 0;
+  const safeBudget = budget ?? 0;
+  const ratio = safeBudget > 0 ? safeTotal / safeBudget : 0;
   const pct = Math.round(ratio * 100);
   const barPct = Math.min(ratio * 100, 100);
-  const over = budget > 0 && total > budget;
+  const over = safeBudget > 0 && safeTotal > safeBudget;
   const barColor = over ? colors.expense : ratio >= 0.8 ? colors.warning : colors.progressFill;
   const initial = name ? name.trim()[0].toUpperCase() : 'S';
 
@@ -62,16 +64,20 @@ export default function HomeScreen() {
         <View style={styles.heroCard}>
           <View style={styles.cardTop}>
             <Text style={styles.heroMuted}>Spent this month</Text>
-            {budget > 0 && <Text style={styles.heroMuted}>{pct}% of {formatMoney(budget)}</Text>}
+            {safeBudget > 0 && <Text style={[styles.heroMuted, numeric]}>{pct}% of {formatMoney(safeBudget)}</Text>}
           </View>
-          <Text style={styles.heroTotal}>{formatMoney(total)}</Text>
-          {budget > 0 ? (
+          <Text style={styles.heroTotal}>{total === null ? '—' : formatMoney(total)}</Text>
+          {budget === null ? null : safeBudget > 0 ? (
             <View style={styles.budgetWrap}>
               <View style={styles.barBg}>
                 <View style={[styles.barFill, { width: `${barPct}%`, backgroundColor: barColor }]} />
               </View>
-              <Text style={[styles.heroMuted, over && { color: colors.expense, opacity: 1 }]}>
-                {over ? `${formatMoney(total - budget)} over budget` : `${formatMoney(budget - total)} left`}
+              <Text style={[styles.heroMuted, numeric, over && { color: colors.expense, opacity: 1 }]}>
+                {over
+                  ? `${formatMoney(safeTotal - safeBudget)} over budget`
+                  : ratio >= 0.8
+                  ? `Close to budget · ${formatMoney(safeBudget - safeTotal)} left`
+                  : `${formatMoney(safeBudget - safeTotal)} left`}
               </Text>
             </View>
           ) : (
@@ -83,11 +89,11 @@ export default function HomeScreen() {
           <View style={styles.statsRow}>
             <View style={styles.statCol}>
               <Text style={styles.heroMuted}>Today</Text>
-              <Text style={styles.heroStat}>{formatMoney(todayTotal)}</Text>
+              <Text style={styles.heroStat}>{todayTotal === null ? '—' : formatMoney(todayTotal)}</Text>
             </View>
             <View style={styles.statCol}>
               <Text style={styles.heroMuted}>This week</Text>
-              <Text style={styles.heroStat}>{formatMoney(weekTotal)}</Text>
+              <Text style={styles.heroStat}>{weekTotal === null ? '—' : formatMoney(weekTotal)}</Text>
             </View>
           </View>
         </View>
@@ -129,7 +135,7 @@ export default function HomeScreen() {
               <Text style={styles.seeAll}>See all</Text>
             </Pressable>
           </View>
-          {recent.length === 0 ? (
+          {recent === null ? null : recent.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.muted}>No expenses yet. Tap + to add one.</Text>
             </View>
@@ -169,12 +175,12 @@ const makeStyles = (colors, isDark) =>
       borderColor: colors.summaryBorder,
     },
     cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    heroTotal: { fontFamily: fonts.bold, fontSize: 32, color: '#FFFFFF' },
+    heroTotal: { fontFamily: fonts.bold, fontSize: 32, color: '#FFFFFF', ...numeric },
     heroMuted: { fontFamily: fonts.regular, color: 'rgba(255,255,255,0.72)', fontSize: 13 },
     heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.15)', marginVertical: spacing.xs },
     statsRow: { flexDirection: 'row', gap: spacing.md },
     statCol: { flex: 1, gap: 2 },
-    heroStat: { fontFamily: fonts.bold, fontSize: 18, color: '#FFFFFF' },
+    heroStat: { fontFamily: fonts.bold, fontSize: 18, color: '#FFFFFF', ...numeric },
     budgetWrap: { marginTop: spacing.xs, gap: spacing.xs },
     barBg: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
     barFill: { height: '100%', borderRadius: 3 },
@@ -184,8 +190,8 @@ const makeStyles = (colors, isDark) =>
     catScroll: { gap: spacing.sm },
     catCard: { width: 112, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, gap: spacing.xs, borderWidth: 1, borderColor: colors.border },
     catBadge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
-    catName: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-    catAmount: { fontFamily: fonts.bold, fontSize: 15, color: colors.textPrimary },
+    catName: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
+    catAmount: { fontFamily: fonts.bold, fontSize: 15, color: colors.textPrimary, ...numeric },
     recentHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     seeAll: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary },
     recentCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },

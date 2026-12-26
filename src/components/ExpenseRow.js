@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable, Image, Modal, StyleSheet } from 'react-native';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, formatMoney, getCategoryColor } from '../../assets/theme';
+import { fonts, spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import { toDay } from '../db/queries';
 import { useTheme } from '../context/ThemeContext';
 
@@ -78,7 +78,7 @@ const makeStyles = (colors) =>
     name: { fontFamily: fonts.semibold, color: colors.textPrimary },
     muted: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 13 },
     thumb: { width: 36, height: 36, borderRadius: 8 },
-    amount: { fontFamily: fonts.semibold, color: colors.expense },
+    amount: { fontFamily: fonts.semibold, color: colors.expense, textAlign: 'right', ...numeric },
     modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center' },
     close: { position: 'absolute', top: 48, right: 20, zIndex: 1, padding: spacing.sm },
     fullImage: { width: '100%', height: '80%' },

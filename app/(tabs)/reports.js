@@ -5,9 +5,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G } from 'react-native-svg';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, formatMoney, getCategoryColor } from '../../assets/theme';
-import { getPeriodTotalRange, getPeriodByCategoryRange, getMonthlyTrend, toDay } from '../../src/db/queries';
+import { fonts, spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
+import { getPeriodTotalRange, getPeriodByCategoryRange, getMonthlyTrend, getDailyTrend, toDay } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
 
 const getRange = (period, offset) => {
   const now = new Date();
@@ -36,8 +38,8 @@ export default function ReportsScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [period, setPeriod] = useState('month');
   const [offset, setOffset] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(null);
+  const [rows, setRows] = useState(null);
   const [trend, setTrend] = useState([]);
 
   const range = useMemo(() => getRange(period, offset), [period, offset]);
@@ -47,26 +49,61 @@ export default function ReportsScreen() {
       getPeriodTotalRange(db, range.start, range.end).then(setTotal);
       getPeriodByCategoryRange(db, range.start, range.end).then(setRows);
 
-      const d = new Date();
-      const since = new Date(d.getFullYear(), d.getMonth() - 5, 1);
-      const sinceMonth = toDay(since).slice(0, 7);
-      getMonthlyTrend(db, sinceMonth).then((data) => {
-        const map = new Map(data.map((m) => [m.month, m.total]));
-        const bars = [];
-        for (let i = 5; i >= 0; i--) {
-          const mDate = new Date(d.getFullYear(), d.getMonth() - i, 1);
-          const key = toDay(mDate).slice(0, 7);
-          bars.push({
-            key,
-            label: mDate.toLocaleDateString('en-IN', { month: 'short' }),
-            total: map.get(key) || 0,
-          });
-        }
-        setTrend(bars);
-      });
-    }, [db, range.start, range.end])
+      if (period === 'week') {
+        const [sy, sm, sd] = range.start.split('-').map(Number);
+        getDailyTrend(db, range.start, range.end).then((data) => {
+          const map = new Map(data.map((d) => [d.day, d.total]));
+          const bars = [];
+          for (let i = 0; i < 7; i++) {
+            const dt = new Date(sy, sm - 1, sd + i);
+            const key = toDay(dt);
+            bars.push({
+              key,
+              label: dt.toLocaleDateString('en-IN', { weekday: 'short' }),
+              total: map.get(key) || 0,
+            });
+          }
+          setTrend(bars);
+        });
+      } else if (period === 'year') {
+        const year = Number(range.label);
+        getMonthlyTrend(db, `${year}-01`, `${year}-12`).then((data) => {
+          const map = new Map(data.map((m) => [m.month, m.total]));
+          const bars = [];
+          for (let m = 0; m < 12; m++) {
+            const key = `${year}-${String(m + 1).padStart(2, '0')}`;
+            bars.push({
+              key,
+              label: SHORT_MONTHS[m],
+              total: map.get(key) || 0,
+            });
+          }
+          setTrend(bars);
+        });
+      } else {
+        const [ey, em] = range.start.split('-').map(Number);
+        const sinceDate = new Date(ey, em - 6, 1);
+        const sinceMonth = toDay(sinceDate).slice(0, 7);
+        const endMonth = `${ey}-${String(em).padStart(2, '0')}`;
+        getMonthlyTrend(db, sinceMonth, endMonth).then((data) => {
+          const map = new Map(data.map((m) => [m.month, m.total]));
+          const bars = [];
+          for (let i = 5; i >= 0; i--) {
+            const mDate = new Date(ey, em - 1 - i, 1);
+            const key = toDay(mDate).slice(0, 7);
+            bars.push({
+              key,
+              label: SHORT_MONTHS[mDate.getMonth()],
+              total: map.get(key) || 0,
+            });
+          }
+          setTrend(bars);
+        });
+      }
+    }, [db, period, range.start, range.end, range.label])
   );
 
+  const safeTotal = total ?? 0;
   const size = 180;
   const stroke = 24;
   const r = (size - stroke) / 2;
@@ -95,7 +132,7 @@ export default function ReportsScreen() {
         </View>
 
         <View style={styles.periodNav}>
-          <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={10} style={styles.arrowBtn}>
+          <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={10} style={styles.arrowBtn} accessibilityLabel="Previous period" accessibilityRole="button">
             <Icons.BackArrow fill={colors.charcoal} width={18} height={18} />
           </Pressable>
           <Text style={styles.periodLabel}>{range.label}</Text>
@@ -103,6 +140,8 @@ export default function ReportsScreen() {
             onPress={() => offset < 0 && setOffset((o) => o + 1)}
             disabled={offset >= 0}
             hitSlop={10}
+            accessibilityLabel="Next period"
+            accessibilityRole="button"
             style={[styles.arrowBtn, offset >= 0 && { opacity: 0.3 }]}
           >
             <Icons.CaretRight fill={colors.charcoal} width={18} height={18} />
@@ -114,9 +153,9 @@ export default function ReportsScreen() {
             <Svg width={size} height={size}>
               <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
                 <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
-                {total > 0 &&
-                  rows.map((item) => {
-                    const seg = (item.total / total) * circ;
+                {safeTotal > 0 &&
+                  (rows || []).map((item) => {
+                    const seg = (item.total / safeTotal) * circ;
                     const curOffset = arcOffset;
                     arcOffset += seg;
                     return (
@@ -137,12 +176,12 @@ export default function ReportsScreen() {
             </Svg>
             <View style={styles.chartCenter}>
               <Text style={styles.muted}>Total spent</Text>
-              <Text style={styles.total}>{formatMoney(total)}</Text>
+              <Text style={styles.total}>{total === null ? '—' : formatMoney(total)}</Text>
             </View>
           </View>
         </View>
 
-        {rows.length === 0 ? (
+        {rows === null ? null : rows.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.muted}>No expenses in this period.</Text>
           </View>
@@ -151,7 +190,7 @@ export default function ReportsScreen() {
             {rows.map((item, idx) => {
               const Icon = Icons[item.icon] || Icons.Others;
               const catColor = getCategoryColor(item.color, isDark);
-              const share = total > 0 ? Math.round((item.total / total) * 100) : 0;
+              const share = safeTotal > 0 ? Math.round((item.total / safeTotal) * 100) : 0;
               return (
                 <Pressable
                   key={item.id}
@@ -166,7 +205,7 @@ export default function ReportsScreen() {
                   <View style={styles.catRow}>
                     <Icon fill={catColor} width={22} height={22} />
                     <Text style={styles.catName}>{item.name}</Text>
-                    <Text style={styles.muted}>{share}%</Text>
+                    <Text style={[styles.muted, numeric]}>{share}%</Text>
                     <Text style={styles.catAmount}>{formatMoney(item.total)}</Text>
                   </View>
                   <View style={styles.barBg}>
@@ -179,16 +218,23 @@ export default function ReportsScreen() {
         )}
 
         <View style={styles.trendCard}>
-          <Text style={styles.sectionTitle}>Monthly trend (Last 6 months)</Text>
+          <Text style={styles.sectionTitle}>
+            {period === 'week' ? 'Weekly trend' : period === 'year' ? 'Yearly trend' : 'Monthly trend (6 months)'}
+          </Text>
           <View style={styles.trendBars}>
             {trend.map((b) => {
               const h = Math.max((b.total / maxTrend) * 90, b.total > 0 ? 6 : 2);
               return (
                 <View key={b.key} style={styles.trendCol}>
                   <View style={styles.trendTrack}>
-                    <View style={[styles.trendFill, { height: h, backgroundColor: b.total > 0 ? (isDark ? colors.progressFill : colors.charcoal) : colors.border }]} />
+                    <View
+                      style={[
+                        styles.trendFill,
+                        { width: period === 'year' ? 14 : 22, height: h, backgroundColor: b.total > 0 ? (isDark ? colors.progressFill : colors.charcoal) : colors.border },
+                      ]}
+                    />
                   </View>
-                  <Text style={styles.trendLabel}>{b.label}</Text>
+                  <Text style={styles.trendLabel} numberOfLines={1}>{b.label}</Text>
                 </View>
               );
             })}
@@ -213,7 +259,7 @@ const makeStyles = (colors) =>
     chartSection: { paddingVertical: spacing.sm, gap: spacing.xs },
     chartWrap: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.xs },
     chartCenter: { position: 'absolute', alignItems: 'center' },
-    total: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
+    total: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary, ...numeric },
     muted: { fontFamily: fonts.regular, color: colors.textSecondary },
     emptyCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
     catListCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
@@ -221,7 +267,7 @@ const makeStyles = (colors) =>
     catItemBorder: { borderTopWidth: 1, borderTopColor: colors.border },
     catRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     catName: { flex: 1, fontFamily: fonts.semibold, color: colors.textPrimary },
-    catAmount: { fontFamily: fonts.semibold, color: colors.expense },
+    catAmount: { fontFamily: fonts.semibold, color: colors.expense, textAlign: 'right', ...numeric },
     barBg: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
     barFill: { height: '100%', borderRadius: 3 },
     trendCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
@@ -229,6 +275,6 @@ const makeStyles = (colors) =>
     trendBars: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 115 },
     trendCol: { flex: 1, alignItems: 'center', gap: spacing.xs },
     trendTrack: { flex: 1, justifyContent: 'flex-end' },
-    trendFill: { width: 22, borderRadius: 6 },
-    trendLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+    trendFill: { borderRadius: 6 },
+    trendLabel: { fontFamily: fonts.regular, fontSize: 11, color: colors.textSecondary },
   });
