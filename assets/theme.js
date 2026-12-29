@@ -5,7 +5,7 @@ export const lightColors = {
   border: '#E3E7ED',
   pressed: '#DCE1E8',
   textPrimary: '#1F2933',
-  textSecondary: '#6B7280',
+  textSecondary: '#596270',
   charcoal: '#1F2933',
   onCharcoal: '#FFFFFF',
   expense: '#E53935',
@@ -53,13 +53,42 @@ export const getCategoryColor = (hex, isDark) =>
 export const colors = lightColors;
 
 export const fonts = {
-  regular: 'Geist-Regular',
-  semibold: 'Geist-SemiBold',
-  bold: 'Geist-Bold',
+  regular: { fontFamily: 'Geist-Regular' },
+  semibold: { fontFamily: 'Geist-SemiBold' },
+  bold: { fontFamily: 'Geist-Bold' },
+};
+
+export const TEXT_SCALES = {
+  small: 0.9,
+  default: 1,
+  large: 1.15,
+};
+
+export const scaleType = (scale = 1) => {
+  const s = (n) => Math.max(12, Math.round(n * scale));
+  return {
+    xs: s(12),
+    sm: s(13),
+    body: s(15),
+    title: s(16),
+    stat: s(18),
+    heading: s(22),
+    display: s(24),
+    hero: s(32),
+    amount: s(40),
+  };
 };
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 };
 export const radius = { input: 12, card: 16, chip: 20, button: 28 };
+export const type = {
+  sm: 13,
+  body: 15,
+  title: 16,
+  stat: 18,
+  heading: 22,
+  hero: 32,
+};
 
 export const CURRENCY = '₹';
 

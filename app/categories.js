@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Icons from '../assets';
-import { fonts, spacing, radius, getCategoryColor } from '../assets/theme';
+import { spacing, radius, getCategoryColor } from '../assets/theme';
 import { getAllCategories, addCategory } from '../src/db/queries';
 import { useTheme } from '../src/context/ThemeContext';
 
@@ -14,8 +14,8 @@ const PRESET_ICONS = ['Food', 'Transport', 'Grocery', 'Clothes', 'Phone', 'Shopp
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, isDark, fonts, type } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, fonts, type), [colors, fonts, type]);
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -41,11 +41,11 @@ export default function CategoriesScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Back">
+          <Pressable onPress={() => router.back()} hitSlop={13} accessibilityRole="button" accessibilityLabel="Back">
             <Icons.BackArrow fill={colors.charcoal} width={22} height={22} />
           </Pressable>
           <Text style={styles.title}>Categories</Text>
-          <Pressable onPress={() => setOpen(true)} hitSlop={8} accessibilityLabel="Add category">
+          <Pressable onPress={() => setOpen(true)} hitSlop={13} accessibilityRole="button" accessibilityLabel="Add category">
             <Icons.Plus fill={colors.charcoal} width={22} height={22} />
           </Pressable>
         </View>
@@ -125,23 +125,23 @@ export default function CategoriesScreen() {
   );
 }
 
-const makeStyles = (colors) =>
+const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: spacing.md, gap: spacing.md },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontFamily: fonts.bold, fontSize: 22, color: colors.textPrimary },
+    title: { ...fonts.bold, fontSize: type.heading, color: colors.textPrimary },
     card: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
     subRow: { paddingLeft: spacing.lg + spacing.md },
     rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
     badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-    name: { fontFamily: fonts.semibold, color: colors.textPrimary },
+    name: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
     modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg },
     modalCard: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, gap: spacing.md },
-    modalTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
-    input: { fontFamily: fonts.regular, color: colors.textPrimary, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, padding: spacing.md },
-    label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary },
+    modalTitle: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
+    input: { ...fonts.regular, fontSize: type.body, color: colors.textPrimary, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, padding: spacing.md },
+    label: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary },
     colorRow: { flexDirection: 'row', gap: spacing.sm },
     colorDot: { width: 30, height: 30, borderRadius: 15 },
     iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
@@ -149,5 +149,5 @@ const makeStyles = (colors) =>
     modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
     cancelBtn: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
     saveBtn: { borderRadius: radius.input, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-    saveText: { fontFamily: fonts.semibold },
+    saveText: { ...fonts.semibold },
   });

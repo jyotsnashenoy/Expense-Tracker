@@ -2,7 +2,6 @@ import { Pressable } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, Transactions, Reports, Profile } from '../../assets';
-import { fonts } from '../../assets/theme';
 import { useTheme } from '../../src/context/ThemeContext';
 
 const TABS = [
@@ -13,7 +12,7 @@ const TABS = [
 ];
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, fonts, type } = useTheme();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 12);
 
@@ -30,9 +29,10 @@ export default function TabsLayout() {
           borderTopColor: colors.border,
           paddingBottom: bottomPad,
           paddingTop: 6,
-          height: 58 + bottomPad,
+          minHeight: 58 + bottomPad,
         },
-        tabBarLabelStyle: { fontFamily: fonts.semibold },
+        tabBarItemStyle: { paddingHorizontal: 0 },
+        tabBarLabelStyle: { ...fonts.semibold, fontSize: Math.min(type.xs, 12) },
       }}
     >
       {TABS.map(([name, title, Icon]) => (

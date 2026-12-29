@@ -5,7 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G } from 'react-native-svg';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
+import { spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import { getPeriodTotalRange, getPeriodByCategoryRange, getMonthlyTrend, getDailyTrend, toDay } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
 
@@ -34,8 +34,8 @@ const getRange = (period, offset) => {
 export default function ReportsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, isDark, fonts, type } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, fonts, type), [colors, fonts, type]);
   const [period, setPeriod] = useState('month');
   const [offset, setOffset] = useState(0);
   const [total, setTotal] = useState(null);
@@ -245,36 +245,36 @@ export default function ReportsScreen() {
   );
 }
 
-const makeStyles = (colors) =>
+const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: spacing.md, gap: spacing.sm },
-    title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
+    title: { ...fonts.bold, fontSize: type.display, color: colors.textPrimary },
     segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.chip, padding: 4, borderWidth: 1, borderColor: colors.border },
     segBtn: { flex: 1, paddingVertical: spacing.xs + 2, borderRadius: radius.chip, alignItems: 'center' },
-    segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
+    segText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
     periodNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.xs },
     arrowBtn: { padding: spacing.xs },
-    periodLabel: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textPrimary },
+    periodLabel: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
     chartSection: { paddingVertical: spacing.sm, gap: spacing.xs },
     chartWrap: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.xs },
     chartCenter: { position: 'absolute', alignItems: 'center' },
-    total: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary, ...numeric },
-    muted: { fontFamily: fonts.regular, color: colors.textSecondary },
+    total: { ...fonts.bold, fontSize: type.display, color: colors.textPrimary, ...numeric },
+    muted: { ...fonts.regular, fontSize: type.sm, color: colors.textSecondary },
     emptyCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
     catListCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
     catItem: { padding: spacing.md, gap: spacing.sm },
     catItemBorder: { borderTopWidth: 1, borderTopColor: colors.border },
     catRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    catName: { flex: 1, fontFamily: fonts.semibold, color: colors.textPrimary },
-    catAmount: { fontFamily: fonts.semibold, color: colors.expense, textAlign: 'right', ...numeric },
+    catName: { flex: 1, ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
+    catAmount: { ...fonts.semibold, fontSize: type.body, color: colors.expense, textAlign: 'right', ...numeric },
     barBg: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
     barFill: { height: '100%', borderRadius: 3 },
     trendCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
-    sectionTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textPrimary },
+    sectionTitle: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
     trendBars: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 115 },
     trendCol: { flex: 1, alignItems: 'center', gap: spacing.xs },
     trendTrack: { flex: 1, justifyContent: 'flex-end' },
     trendFill: { borderRadius: 6 },
-    trendLabel: { fontFamily: fonts.regular, fontSize: 11, color: colors.textSecondary },
+    trendLabel: { ...fonts.regular, fontSize: type.xs, color: colors.textSecondary },
   });

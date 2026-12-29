@@ -74,6 +74,22 @@ export const getSetting = async (db, key) => {
   return row ? row.value : null;
 };
 
+export const getCategoryBudgets = async (db) => {
+  const rows = await db.getAllAsync('SELECT category_id, amount FROM budgets WHERE category_id IS NOT NULL');
+  const map = {};
+  for (const r of rows) map[r.category_id] = r.amount;
+  return map;
+};
+
+export const setCategoryBudgets = async (db, items) => {
+  await db.runAsync('DELETE FROM budgets WHERE category_id IS NOT NULL');
+  for (const { categoryId, amount } of items) {
+    if (amount > 0) {
+      await db.runAsync('INSERT INTO budgets (category_id, amount) VALUES (?, ?)', [categoryId, amount]);
+    }
+  }
+};
+
 export const setSetting = (db, key, value) =>
   db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
 

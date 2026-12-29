@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, Modal, PanResponder, Animated, StyleSheet, Alert, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList, Modal, PanResponder, Animated, StyleSheet, Alert, Platform, AccessibilityInfo } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { File } from 'expo-file-system';
 import * as Icons from '../../assets';
-import { fonts, spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
+import { spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import { getAllExpenses, deleteExpense, getCategories, groupExpensesByDate, toDay } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
 import ExpenseRow from '../../src/components/ExpenseRow';
@@ -18,8 +18,8 @@ export default function TransactionsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, isDark, fonts, type } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, fonts, type), [colors, fonts, type]);
   const [allItems, setAllItems] = useState(null);
   const [categories, setCategories] = useState([]);
   const [dateMode, setDateMode] = useState('month'); // 'month' | 'range'
@@ -37,14 +37,26 @@ export default function TransactionsScreen() {
 
   const openSheet = (name) => {
     setSheet(name);
-    slideY.setValue(400);
-    Animated.timing(slideY, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (reduceMotion) {
+        slideY.setValue(0);
+      } else {
+        slideY.setValue(400);
+        Animated.timing(slideY, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+      }
+    });
   };
 
   const closeSheet = () => {
     setPickerTarget(null);
-    Animated.timing(slideY, { toValue: 400, duration: 180, useNativeDriver: true }).start(() => {
-      setSheet(null);
+    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (reduceMotion) {
+        setSheet(null);
+      } else {
+        Animated.timing(slideY, { toValue: 400, duration: 180, useNativeDriver: true }).start(() => {
+          setSheet(null);
+        });
+      }
     });
   };
 
@@ -104,7 +116,7 @@ export default function TransactionsScreen() {
           if (item.photo_uri) {
             try {
               new File(item.photo_uri).delete();
-            } catch {}
+            } catch { }
           }
           load();
         },
@@ -327,24 +339,24 @@ export default function TransactionsScreen() {
   );
 }
 
-const makeStyles = (colors) =>
+const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: spacing.md, paddingBottom: 96, gap: spacing.sm },
     headerWrap: { gap: spacing.sm, marginBottom: spacing.xs },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
-    searchInput: { fontFamily: fonts.regular, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, padding: spacing.sm + 4 },
+    title: { ...fonts.bold, fontSize: type.display, color: colors.textPrimary },
+    searchInput: { ...fonts.regular, fontSize: type.body, color: colors.textPrimary, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, padding: spacing.sm + 4 },
     pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     pill: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.chip, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    pillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
-    muted: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
+    pillText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
+    muted: { ...fonts.regular, color: colors.textSecondary, fontSize: type.xs },
     emptyCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
     groupWrap: { marginTop: spacing.xs, gap: spacing.xs },
-    monthHeader: { fontFamily: fonts.bold, fontSize: 13, color: colors.textSecondary, textTransform: 'uppercase' },
+    monthHeader: { ...fonts.bold, fontSize: type.sm, color: colors.textSecondary, textTransform: 'uppercase' },
     dayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    dayLabel: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary },
-    dayTotal: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary, textAlign: 'right', ...numeric },
+    dayLabel: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary },
+    dayTotal: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary, textAlign: 'right', ...numeric },
     dayCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
     divider: { borderTopWidth: 1, borderTopColor: colors.border },
     fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: 56, height: 56, borderRadius: radius.button, backgroundColor: colors.fabBg, alignItems: 'center', justifyContent: 'center' },
@@ -353,15 +365,15 @@ const makeStyles = (colors) =>
     sheetTop: { gap: spacing.sm },
     handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center' },
     sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    sheetTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
+    sheetTitle: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
     catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     catTile: { width: '31%', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md, paddingHorizontal: spacing.xs, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-    catTileText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
+    catTileText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
     clearBtn: { alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.input, borderWidth: 1, borderColor: colors.border },
     presets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     datePair: { flexDirection: 'row', gap: spacing.sm },
     dateBox: { flex: 1, padding: spacing.md, borderRadius: radius.input, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, gap: 2 },
-    dateVal: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textPrimary },
+    dateVal: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
     applyBtn: { borderRadius: radius.button, padding: spacing.md, alignItems: 'center' },
-    applyText: { fontFamily: fonts.semibold, fontSize: 15 },
+    applyText: { ...fonts.semibold, fontSize: type.body },
   });

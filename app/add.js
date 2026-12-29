@@ -19,7 +19,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Icons from '../assets';
-import { fonts, spacing, radius, CURRENCY, getCategoryColor, numeric } from '../assets/theme';
+import { spacing, radius, CURRENCY, getCategoryColor, numeric } from '../assets/theme';
 import { getCategories, addExpense, getExpenseById, updateExpense, deleteExpense, toDay } from '../src/db/queries';
 import { useTheme } from '../src/context/ThemeContext';
 
@@ -31,8 +31,8 @@ export default function AddExpenseScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const isEdit = Boolean(id);
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, isDark, fonts, type } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, fonts, type), [colors, fonts, type]);
 
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState(null);
@@ -51,7 +51,7 @@ export default function AddExpenseScreen() {
     if (!uri) return;
     try {
       new File(uri).delete();
-    } catch {}
+    } catch { }
   };
 
   useEffect(() => {
@@ -298,6 +298,11 @@ export default function AddExpenseScreen() {
         </ScrollView>
 
         <View style={styles.footer}>
+          {!canSave && !saving && (
+            <Text style={{ ...fonts.regular, fontSize: type.sm, color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.xs }} accessibilityLiveRegion="polite">
+              {!(value > 0 && Number.isFinite(value)) ? 'Enter an amount' : 'Choose a category'}
+            </Text>
+          )}
           <Pressable
             style={({ pressed }) => [
               styles.button,
@@ -317,38 +322,38 @@ export default function AddExpenseScreen() {
   );
 }
 
-const makeStyles = (colors) =>
+const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4 },
-    headerTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
+    headerTitle: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
     headerSpacer: { width: 22 },
     content: { padding: spacing.md, gap: spacing.sm },
     amountWrap: { alignItems: 'center', paddingVertical: 0, gap: 2 },
-    amountLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
+    amountLabel: { ...fonts.regular, fontSize: type.sm, color: colors.textSecondary },
     amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-    currency: { fontFamily: fonts.bold, fontSize: 40, color: colors.textSecondary, ...numeric },
-    amountInput: { fontFamily: fonts.bold, fontSize: 40, color: colors.textSecondary, minWidth: 40, textAlign: 'center', padding: 0, ...numeric },
-    sectionLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textPrimary },
+    currency: { ...fonts.bold, fontSize: type.amount, color: colors.textSecondary, ...numeric },
+    amountInput: { ...fonts.bold, fontSize: type.amount, color: colors.textSecondary, minWidth: 40, textAlign: 'center', padding: 0, ...numeric },
+    sectionLabel: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
     catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    catTile: { width: '31%', height: 76, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card },
+    catTile: { width: '31%', minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card },
     catBadge: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    catName: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
+    catName: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary, textAlign: 'center' },
     pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
     card: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
     cardSection: { padding: spacing.md, gap: spacing.sm },
     divider: { borderTopWidth: 1, borderTopColor: colors.border },
     dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    dateText: { fontFamily: fonts.semibold, color: colors.textPrimary },
+    dateText: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
     dateChips: { flexDirection: 'row', gap: spacing.sm },
     dateChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-    dateChipText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
-    noteInput: { fontFamily: fonts.regular, color: colors.textPrimary, padding: 0 },
+    dateChipText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
+    noteInput: { ...fonts.regular, fontSize: type.body, color: colors.textPrimary, padding: 0 },
     previewWrap: { position: 'relative', alignSelf: 'flex-start' },
     preview: { width: 100, height: 100, borderRadius: radius.input },
     removePhoto: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.charcoal, alignItems: 'center', justifyContent: 'center' },
     footer: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
     button: { borderRadius: radius.button, padding: spacing.md, alignItems: 'center' },
-    buttonText: { fontFamily: fonts.semibold, fontSize: 15 },
+    buttonText: { ...fonts.semibold, fontSize: type.body },
   });

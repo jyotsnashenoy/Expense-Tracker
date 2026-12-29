@@ -1,14 +1,18 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Appearance } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { lightColors, darkColors } from '../../assets/theme';
+import { lightColors, darkColors, fonts, TEXT_SCALES, scaleType } from '../../assets/theme';
 import { setSetting } from '../db/queries';
 
 const ThemeContext = createContext({
   mode: 'light',
   isDark: false,
   colors: lightColors,
+  fonts,
+  textSize: 'default',
+  type: scaleType(1),
   setTheme: () => {},
+  setTextSize: () => {},
 });
 
 const readSavedThemeSync = (db) => {
@@ -19,6 +23,14 @@ const readSavedThemeSync = (db) => {
   return 'light';
 };
 
+const readSavedTextSizeSync = (db) => {
+  try {
+    const row = db.getFirstSync('SELECT value FROM settings WHERE key = ?', ['textSize']);
+    if (row?.value === 'small' || row?.value === 'default' || row?.value === 'large') return row.value;
+  } catch {}
+  return 'default';
+};
+
 export function ThemeProvider({ children }) {
   const db = useSQLiteContext();
   const [mode, setMode] = useState(() => {
@@ -26,6 +38,7 @@ export function ThemeProvider({ children }) {
     Appearance.setColorScheme(initial);
     return initial;
   });
+  const [textSize, setTextSizeState] = useState(() => readSavedTextSizeSync(db));
 
   useEffect(() => {
     Appearance.setColorScheme(mode);
@@ -37,11 +50,17 @@ export function ThemeProvider({ children }) {
     await setSetting(db, 'theme', next);
   };
 
+  const setTextSize = async (next) => {
+    setTextSizeState(next);
+    await setSetting(db, 'textSize', next);
+  };
+
   const isDark = mode === 'dark';
   const colors = isDark ? darkColors : lightColors;
+  const type = scaleType(TEXT_SCALES[textSize] || 1);
 
   return (
-    <ThemeContext.Provider value={{ mode, isDark, colors, setTheme }}>
+    <ThemeContext.Provider value={{ mode, isDark, colors, fonts, textSize, type, setTheme, setTextSize }}>
       {children}
     </ThemeContext.Provider>
   );

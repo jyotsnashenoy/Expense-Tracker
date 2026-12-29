@@ -1,14 +1,10 @@
 const PARENTS = [
   { name: 'Food', color: '#42A5F5', icon: 'Food' },
   { name: 'Transport', color: '#FF7043', icon: 'Transport' },
-  { name: 'Shopping', color: null, icon: 'Shopping' },
-  { name: 'Phone Bill', color: '#7E57C2', icon: 'Phone' },
-  { name: 'Others', color: '#78909C', icon: 'Others' },
-];
-
-const SHOPPING_CHILDREN = [
   { name: 'Grocery', color: '#66BB6A', icon: 'Grocery' },
   { name: 'Clothes & Skin', color: '#EC407A', icon: 'Clothes' },
+  { name: 'Phone Bill', color: '#7E57C2', icon: 'Phone' },
+  { name: 'Others', color: '#78909C', icon: 'Others' },
 ];
 
 export async function initDb(db) {
@@ -47,21 +43,15 @@ export async function initDb(db) {
   if (row.n > 0) {
     await db.runAsync("UPDATE categories SET color = '#42A5F5' WHERE name = 'Food' AND color = '#FF7043'");
     await db.runAsync("UPDATE categories SET color = '#FF7043' WHERE name = 'Transport' AND color = '#42A5F5'");
+    await db.runAsync("UPDATE categories SET parent_id = NULL WHERE name IN ('Grocery', 'Clothes & Skin')");
+    await db.runAsync("DELETE FROM categories WHERE name = 'Shopping' AND id NOT IN (SELECT DISTINCT category_id FROM expenses)");
     return;
   }
 
   for (const c of PARENTS) {
-    const res = await db.runAsync(
+    await db.runAsync(
       'INSERT INTO categories (name, color, icon) VALUES (?, ?, ?)',
       [c.name, c.color, c.icon]
     );
-    if (c.name === 'Shopping') {
-      for (const s of SHOPPING_CHILDREN) {
-        await db.runAsync(
-          'INSERT INTO categories (name, color, icon, parent_id) VALUES (?, ?, ?, ?)',
-          [s.name, s.color, s.icon, res.lastInsertRowId]
-        );
-      }
-    }
   }
 }
