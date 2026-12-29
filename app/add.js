@@ -22,6 +22,7 @@ import * as Icons from '../assets';
 import { spacing, radius, CURRENCY, getCategoryColor, numeric } from '../assets/theme';
 import { getCategories, addExpense, getExpenseById, updateExpense, deleteExpense, toDay } from '../src/db/queries';
 import { useTheme } from '../src/context/ThemeContext';
+import { makeCommonStyles } from '../src/styles/common';
 
 const formatShortDate = (d) =>
   d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -324,36 +325,170 @@ export default function AddExpenseScreen() {
 
 const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    flex: { flex: 1 },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4 },
-    headerTitle: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
-    headerSpacer: { width: 22 },
-    content: { padding: spacing.md, gap: spacing.sm },
-    amountWrap: { alignItems: 'center', paddingVertical: 0, gap: 2 },
-    amountLabel: { ...fonts.regular, fontSize: type.sm, color: colors.textSecondary },
-    amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-    currency: { ...fonts.bold, fontSize: type.amount, color: colors.textSecondary, ...numeric },
-    amountInput: { ...fonts.bold, fontSize: type.amount, color: colors.textSecondary, minWidth: 40, textAlign: 'center', padding: 0, ...numeric },
-    sectionLabel: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    catTile: { width: '31%', minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card },
-    catBadge: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    catName: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary, textAlign: 'center' },
-    pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-    card: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-    cardSection: { padding: spacing.md, gap: spacing.sm },
-    divider: { borderTopWidth: 1, borderTopColor: colors.border },
-    dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    dateText: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    dateChips: { flexDirection: 'row', gap: spacing.sm },
-    dateChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-    dateChipText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
-    noteInput: { ...fonts.regular, fontSize: type.body, color: colors.textPrimary, padding: 0 },
-    previewWrap: { position: 'relative', alignSelf: 'flex-start' },
-    preview: { width: 100, height: 100, borderRadius: radius.input },
-    removePhoto: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.charcoal, alignItems: 'center', justifyContent: 'center' },
-    footer: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background },
-    button: { borderRadius: radius.button, padding: spacing.md, alignItems: 'center' },
-    buttonText: { ...fonts.semibold, fontSize: type.body },
+    ...makeCommonStyles(colors),
+    flex: {
+      flex: 1,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 4,
+    },
+    headerTitle: {
+      ...fonts.bold,
+      fontSize: type.stat,
+      color: colors.textPrimary,
+    },
+    headerSpacer: {
+      width: 22,
+    },
+    content: {
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    amountWrap: {
+      alignItems: 'center',
+      paddingVertical: 0,
+      gap: 2,
+    },
+    amountLabel: {
+      ...fonts.regular,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+    },
+    amountRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    currency: {
+      ...fonts.bold,
+      fontSize: type.amount,
+      color: colors.textSecondary,
+      ...numeric,
+    },
+    amountInput: {
+      ...fonts.bold,
+      fontSize: type.amount,
+      color: colors.textSecondary,
+      minWidth: 40,
+      textAlign: 'center',
+      padding: 0,
+      ...numeric,
+    },
+    sectionLabel: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    catGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    catTile: {
+      width: '31%',
+      minHeight: 76,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.xs + 2,
+      paddingHorizontal: spacing.xs,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.card,
+    },
+    catBadge: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    catName: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    pressed: {
+      opacity: 0.85,
+      transform: [{ scale: 0.97 }],
+    },
+    cardSection: {
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    dateRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    dateText: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    dateChips: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    dateChip: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs + 2,
+      borderRadius: radius.chip,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    dateChipText: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textPrimary,
+    },
+    noteInput: {
+      ...fonts.regular,
+      fontSize: type.body,
+      color: colors.textPrimary,
+      padding: 0,
+    },
+    previewWrap: {
+      position: 'relative',
+      alignSelf: 'flex-start',
+    },
+    preview: {
+      width: 100,
+      height: 100,
+      borderRadius: radius.input,
+    },
+    removePhoto: {
+      position: 'absolute',
+      top: 6,
+      right: 6,
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: colors.charcoal,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    footer: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    button: {
+      borderRadius: radius.button,
+      padding: spacing.md,
+      alignItems: 'center',
+    },
+    buttonText: {
+      ...fonts.semibold,
+      fontSize: type.body,
+    },
   });

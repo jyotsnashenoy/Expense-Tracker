@@ -103,24 +103,6 @@ export const getMonthByCategory = (db) =>
     [toDay().slice(0, 7)]
   );
 
-export const getPeriodTotal = async (db, sinceDate) => {
-  const row = await db.getFirstAsync(
-    'SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE date >= ?',
-    [sinceDate]
-  );
-  return row.total;
-};
-
-export const getPeriodByCategory = (db, sinceDate) =>
-  db.getAllAsync(
-    `SELECT c.id, c.name, c.color, c.icon, COALESCE(SUM(e.amount), 0) AS total
-     FROM expenses e JOIN categories c ON c.id = e.category_id
-     WHERE e.date >= ?
-     GROUP BY c.id
-     ORDER BY total DESC`,
-    [sinceDate]
-  );
-
 export const getPeriodTotalRange = async (db, startDate, endDate) => {
   const row = await db.getFirstAsync(
     'SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE date >= ? AND date <= ?',

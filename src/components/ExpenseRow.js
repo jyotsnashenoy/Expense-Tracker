@@ -89,16 +89,71 @@ export default function ExpenseRow({ item, onPress, onLongPress, showDate = fals
 
 const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface },
-    cardRow: { borderRadius: radius.card, borderWidth: 1, borderColor: colors.border },
-    pressed: { backgroundColor: colors.pressed },
-    iconBadge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-    grow: { flex: 1 },
-    name: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    muted: { ...fonts.regular, color: colors.textSecondary, fontSize: type.sm },
-    thumb: { width: 36, height: 36, borderRadius: 8 },
-    amount: { ...fonts.semibold, fontSize: type.body, color: colors.expense, textAlign: 'right', ...numeric },
-    modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center' },
-    close: { position: 'absolute', top: 48, right: 20, zIndex: 1, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-    fullImage: { width: '100%', height: '80%' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.md,
+      backgroundColor: colors.surface,
+    },
+    cardRow: {
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    pressed: {
+      backgroundColor: colors.pressed,
+    },
+    iconBadge: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    grow: {
+      flex: 1,
+    },
+    name: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    muted: {
+      ...fonts.regular,
+      color: colors.textSecondary,
+      fontSize: type.sm,
+    },
+    thumb: {
+      width: 36,
+      height: 36,
+      borderRadius: 8,
+    },
+    amount: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.expense,
+      textAlign: 'right',
+      ...numeric,
+    },
+    modal: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.9)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    close: {
+      position: 'absolute',
+      top: 48,
+      right: 20,
+      zIndex: 1,
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fullImage: {
+      width: '100%',
+      height: '80%',
+    },
   });

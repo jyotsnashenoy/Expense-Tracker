@@ -13,6 +13,11 @@ export default function SummaryCard({ total, todayTotal, weekTotal, budget, onSe
   const pct = Math.round(ratio * 100);
   const barPct = Math.min(ratio * 100, 100);
   const over = safeBudget > 0 && safeTotal > safeBudget;
+  const remaining = safeBudget - safeTotal;
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysLeft = daysInMonth - now.getDate() + 1;
+  const perDay = remaining > 0 ? Math.floor(remaining / daysLeft) : 0;
   const barColor = over ? colors.expense : ratio >= 0.8 ? colors.warning : colors.progressFill;
 
   return (
@@ -34,9 +39,11 @@ export default function SummaryCard({ total, todayTotal, weekTotal, budget, onSe
           <Text style={[styles.heroMuted, numeric, over && { color: '#FCA5A5', opacity: 1 }]}>
             {over
               ? `${formatMoney(safeTotal - safeBudget)} over budget`
-              : ratio >= 0.8
-              ? `Close to budget · ${formatMoney(safeBudget - safeTotal)} left`
-              : `${formatMoney(safeBudget - safeTotal)} left`}
+              : remaining > 0
+              ? ratio >= 0.8
+                ? `Close to budget · ${formatMoney(remaining)} left · ${formatMoney(perDay)}/day`
+                : `${formatMoney(remaining)} left · ${formatMoney(perDay)}/day`
+              : `${formatMoney(0)} left`}
           </Text>
         </View>
       ) : (
@@ -69,15 +76,58 @@ const makeStyles = (colors, fonts, type) =>
       borderWidth: 1,
       borderColor: colors.summaryBorder,
     },
-    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-    heroTotal: { ...fonts.bold, fontSize: type.hero, color: '#FFFFFF', ...numeric },
-    heroMuted: { ...fonts.regular, color: 'rgba(255,255,255,0.72)', fontSize: type.sm },
-    budgetWrap: { marginTop: spacing.xs, gap: spacing.xs },
-    budgetPrompt: { minHeight: 48, justifyContent: 'center' },
-    barBg: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
-    barFill: { height: '100%', borderRadius: 3 },
-    heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.15)', marginVertical: spacing.xs },
-    statsRow: { flexDirection: 'row', gap: spacing.md },
-    statCol: { flex: 1, gap: 2 },
-    heroStat: { ...fonts.bold, fontSize: type.stat, color: '#FFFFFF', ...numeric },
+    cardTop: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    heroTotal: {
+      ...fonts.bold,
+      fontSize: type.hero,
+      color: '#FFFFFF',
+      ...numeric,
+    },
+    heroMuted: {
+      ...fonts.regular,
+      color: 'rgba(255,255,255,0.72)',
+      fontSize: type.sm,
+    },
+    budgetWrap: {
+      marginTop: spacing.xs,
+      gap: spacing.xs,
+    },
+    budgetPrompt: {
+      minHeight: 48,
+      justifyContent: 'center',
+    },
+    barBg: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: 'rgba(255,255,255,0.2)',
+      overflow: 'hidden',
+    },
+    barFill: {
+      height: '100%',
+      borderRadius: 3,
+    },
+    heroDivider: {
+      height: 1,
+      backgroundColor: 'rgba(255,255,255,0.15)',
+      marginVertical: spacing.xs,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      gap: spacing.md,
+    },
+    statCol: {
+      flex: 1,
+      gap: 2,
+    },
+    heroStat: {
+      ...fonts.bold,
+      fontSize: type.stat,
+      color: '#FFFFFF',
+      ...numeric,
+    },
   });

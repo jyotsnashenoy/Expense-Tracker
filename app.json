@@ -3,7 +3,15 @@
     "name": "SpendWise",
     "slug": "spendwise",
     "scheme": "spendwise",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.spendwise.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0F766E"
+      }
+    },
     "plugins": [
       "expo-router",
       "expo-sqlite",
@@ -19,7 +27,18 @@
       ],
       "expo-status-bar",
       "@react-native-community/datetimepicker",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "backgroundColor": "#F6F7F9",
+          "dark": {
+            "image": "./assets/icon.png",
+            "backgroundColor": "#0F1318"
+          }
+        }
+      ],
+      "expo-sharing"
     ]
   }
 }

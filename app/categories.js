@@ -7,6 +7,7 @@ import * as Icons from '../assets';
 import { spacing, radius, getCategoryColor } from '../assets/theme';
 import { getAllCategories, addCategory } from '../src/db/queries';
 import { useTheme } from '../src/context/ThemeContext';
+import { makeCommonStyles } from '../src/styles/common';
 
 const PRESET_COLORS = ['#42A5F5', '#FF7043', '#66BB6A', '#EC407A', '#7E57C2', '#78909C'];
 const PRESET_ICONS = ['Food', 'Transport', 'Grocery', 'Clothes', 'Phone', 'Shopping', 'Wallet', 'Others'];
@@ -127,27 +128,105 @@ export default function CategoriesScreen() {
 
 const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, gap: spacing.md },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { ...fonts.bold, fontSize: type.heading, color: colors.textPrimary },
-    card: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-    subRow: { paddingLeft: spacing.lg + spacing.md },
-    rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-    badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-    name: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg },
-    modalCard: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, gap: spacing.md },
-    modalTitle: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
-    input: { ...fonts.regular, fontSize: type.body, color: colors.textPrimary, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, padding: spacing.md },
-    label: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary },
-    colorRow: { flexDirection: 'row', gap: spacing.sm },
-    colorDot: { width: 30, height: 30, borderRadius: 15 },
-    iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    iconTile: { width: 44, height: 44, borderRadius: radius.input, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-    modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
-    cancelBtn: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-    saveBtn: { borderRadius: radius.input, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-    saveText: { ...fonts.semibold },
+    ...makeCommonStyles(colors),
+    content: {
+      padding: spacing.md,
+      gap: spacing.md,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    title: {
+      ...fonts.bold,
+      fontSize: type.heading,
+      color: colors.textPrimary,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.md,
+    },
+    subRow: {
+      paddingLeft: spacing.lg + spacing.md,
+    },
+    rowBorder: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    badge: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    name: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    modalTitle: {
+      ...fonts.bold,
+      fontSize: type.stat,
+      color: colors.textPrimary,
+    },
+    input: {
+      ...fonts.regular,
+      fontSize: type.body,
+      color: colors.textPrimary,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      padding: spacing.md,
+    },
+    label: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+    },
+    colorRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    colorDot: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+    },
+    iconGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    iconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.input,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    modalActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: spacing.sm,
+    },
+    cancelBtn: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    saveBtn: {
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    saveText: {
+      ...fonts.semibold,
+    },
   });

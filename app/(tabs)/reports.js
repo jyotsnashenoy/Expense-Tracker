@@ -8,6 +8,7 @@ import * as Icons from '../../assets';
 import { spacing, radius, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import { getPeriodTotalRange, getPeriodByCategoryRange, getMonthlyTrend, getDailyTrend, toDay } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
+import { makeCommonStyles } from '../../src/styles/common';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
 
@@ -247,34 +248,150 @@ export default function ReportsScreen() {
 
 const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, gap: spacing.sm },
-    title: { ...fonts.bold, fontSize: type.display, color: colors.textPrimary },
-    segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.chip, padding: 4, borderWidth: 1, borderColor: colors.border },
-    segBtn: { flex: 1, paddingVertical: spacing.xs + 2, borderRadius: radius.chip, alignItems: 'center' },
-    segText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
-    periodNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.xs },
-    arrowBtn: { padding: spacing.xs },
-    periodLabel: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    chartSection: { paddingVertical: spacing.sm, gap: spacing.xs },
-    chartWrap: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.xs },
-    chartCenter: { position: 'absolute', alignItems: 'center' },
-    total: { ...fonts.bold, fontSize: type.display, color: colors.textPrimary, ...numeric },
-    muted: { ...fonts.regular, fontSize: type.sm, color: colors.textSecondary },
-    emptyCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-    catListCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-    catItem: { padding: spacing.md, gap: spacing.sm },
-    catItemBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-    catRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    catName: { flex: 1, ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    catAmount: { ...fonts.semibold, fontSize: type.body, color: colors.expense, textAlign: 'right', ...numeric },
-    barBg: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
-    barFill: { height: '100%', borderRadius: 3 },
-    trendCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
-    sectionTitle: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    trendBars: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 115 },
-    trendCol: { flex: 1, alignItems: 'center', gap: spacing.xs },
-    trendTrack: { flex: 1, justifyContent: 'flex-end' },
-    trendFill: { borderRadius: 6 },
-    trendLabel: { ...fonts.regular, fontSize: type.xs, color: colors.textSecondary },
+    ...makeCommonStyles(colors),
+    content: {
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    title: {
+      ...fonts.bold,
+      fontSize: type.display,
+      color: colors.textPrimary,
+    },
+    segment: {
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+      borderRadius: radius.chip,
+      padding: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    segBtn: {
+      flex: 1,
+      paddingVertical: spacing.xs + 2,
+      borderRadius: radius.chip,
+      alignItems: 'center',
+    },
+    segText: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textPrimary,
+    },
+    periodNav: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: spacing.xs,
+    },
+    arrowBtn: {
+      padding: spacing.xs,
+    },
+    periodLabel: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    chartSection: {
+      paddingVertical: spacing.sm,
+      gap: spacing.xs,
+    },
+    chartWrap: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginVertical: spacing.xs,
+    },
+    chartCenter: {
+      position: 'absolute',
+      alignItems: 'center',
+    },
+    total: {
+      ...fonts.bold,
+      fontSize: type.display,
+      color: colors.textPrimary,
+      ...numeric,
+    },
+    muted: {
+      ...fonts.regular,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+    },
+    catListCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    catItem: {
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    catItemBorder: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    catRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    catName: {
+      flex: 1,
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    catAmount: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.expense,
+      textAlign: 'right',
+      ...numeric,
+    },
+    barBg: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.border,
+      overflow: 'hidden',
+    },
+    barFill: {
+      height: '100%',
+      borderRadius: 3,
+    },
+    trendCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      gap: spacing.md,
+    },
+    sectionTitle: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    trendBars: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      height: 115,
+    },
+    trendCol: {
+      flex: 1,
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    trendTrack: {
+      flex: 1,
+      justifyContent: 'flex-end',
+    },
+    trendFill: {
+      borderRadius: 6,
+    },
+    trendLabel: {
+      ...fonts.regular,
+      fontSize: type.xs,
+      color: colors.textSecondary,
+    },
   });

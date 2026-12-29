@@ -15,6 +15,7 @@ import {
   getSetting,
 } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
+import { makeCommonStyles } from '../../src/styles/common';
 import ExpenseRow from '../../src/components/ExpenseRow';
 import SummaryCard from '../../src/components/SummaryCard';
 
@@ -142,26 +143,105 @@ export default function HomeScreen() {
 
 const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, paddingBottom: 96, gap: spacing.md },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-    greeting: { flex: 1, ...fonts.bold, fontSize: type.heading, color: colors.textPrimary },
-    avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    muted: { ...fonts.regular, color: colors.textSecondary, fontSize: type.sm },
-    section: { gap: spacing.sm },
-    sectionTitle: { ...fonts.semibold, fontSize: type.title, color: colors.textPrimary },
-    catScroll: { gap: spacing.sm },
-    catCard: { width: 112, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, gap: spacing.xs, borderWidth: 1, borderColor: colors.border },
-    pressed: { opacity: 0.85 },
-    catBadge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
-    catName: { ...fonts.regular, fontSize: type.sm, color: colors.textSecondary, minHeight: 36 },
-    catAmount: { ...fonts.bold, fontSize: type.body, color: colors.textPrimary, ...numeric },
-    recentHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    seeAllBtn: { minHeight: 48, justifyContent: 'center', paddingLeft: spacing.md },
-    seeAll: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary },
-    recentCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-    emptyCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-    divider: { borderTopWidth: 1, borderTopColor: colors.border },
-    fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: 56, height: 56, borderRadius: radius.button, backgroundColor: colors.fabBg, alignItems: 'center', justifyContent: 'center' },
+    ...makeCommonStyles(colors),
+    content: {
+      padding: spacing.md,
+      paddingBottom: 96,
+      gap: spacing.md,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    greeting: {
+      flex: 1,
+      ...fonts.bold,
+      fontSize: type.heading,
+      color: colors.textPrimary,
+    },
+    avatar: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: colors.fill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    muted: {
+      ...fonts.regular,
+      color: colors.textSecondary,
+      fontSize: type.sm,
+    },
+    section: {
+      gap: spacing.sm,
+    },
+    sectionTitle: {
+      ...fonts.semibold,
+      fontSize: type.title,
+      color: colors.textPrimary,
+    },
+    catScroll: {
+      gap: spacing.sm,
+    },
+    catCard: {
+      width: 112,
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      gap: spacing.xs,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    pressed: {
+      opacity: 0.85,
+    },
+    catBadge: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.xs,
+    },
+    catName: {
+      ...fonts.regular,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+      minHeight: 36,
+    },
+    catAmount: {
+      ...fonts.bold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+      ...numeric,
+    },
+    recentHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    seeAllBtn: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingLeft: spacing.md,
+    },
+    seeAll: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+    },
+    recentCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
   });

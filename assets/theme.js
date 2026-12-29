@@ -50,8 +50,6 @@ const DARK_CATEGORY_COLORS = {
 export const getCategoryColor = (hex, isDark) =>
   isDark && hex ? DARK_CATEGORY_COLORS[hex.toUpperCase()] || hex : hex;
 
-export const colors = lightColors;
-
 export const fonts = {
   regular: { fontFamily: 'Geist-Regular' },
   semibold: { fontFamily: 'Geist-SemiBold' },

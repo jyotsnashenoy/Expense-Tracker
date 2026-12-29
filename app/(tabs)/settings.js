@@ -1,13 +1,16 @@
-import { useCallback, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Modal, StyleSheet, Alert } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, Modal, PanResponder, KeyboardAvoidingView, Platform, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
 import * as Icons from '../../assets';
-import { spacing, radius, CURRENCY, formatMoney, numeric } from '../../assets/theme';
+import { spacing, radius, CURRENCY, formatMoney, getCategoryColor, numeric } from '../../assets/theme';
 import { getBudget, setBudget, getSetting, setSetting, getCategories, getCategoryBudgets, setCategoryBudgets } from '../../src/db/queries';
 import { useTheme } from '../../src/context/ThemeContext';
+import { makeCommonStyles } from '../../src/styles/common';
 
 const OPTIONS = [
   ['light', 'Light'],
@@ -23,8 +26,16 @@ const TEXT_SIZE_OPTIONS = [
 export default function SettingsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const { mode, colors, fonts, textSize, type, setTheme, setTextSize } = useTheme();
+  const { mode, isDark, colors, fonts, textSize, type, setTheme, setTextSize } = useTheme();
   const styles = useMemo(() => makeStyles(colors, fonts, type), [colors, fonts, type]);
+  const budgetPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 8,
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 60) setModal(null);
+      },
+    })
+  ).current;
   const [name, setName] = useState('');
   const [budget, setBudgetState] = useState(0);
   const [modal, setModal] = useState(null);
@@ -77,6 +88,115 @@ export default function SettingsScreen() {
       setBudgetState(next);
     }
     setModal(null);
+  };
+
+  const exportBackup = async () => {
+    try {
+      const [cats, exps, buds, sets] = await Promise.all([
+        db.getAllAsync('SELECT * FROM categories'),
+        db.getAllAsync('SELECT * FROM expenses'),
+        db.getAllAsync('SELECT * FROM budgets'),
+        db.getAllAsync('SELECT * FROM settings'),
+      ]);
+      const payload = JSON.stringify({
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        categories: cats,
+        expenses: exps,
+        budgets: buds,
+        settings: sets,
+      });
+      const file = new File(Paths.cache, 'expense-backup.json');
+      file.write(payload);
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'application/json',
+        dialogTitle: 'Export backup',
+      });
+    } catch {
+      Alert.alert('Export failed', 'Could not export backup.');
+    }
+  };
+
+  const restoreBackup = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: 'application/json',
+        copyToCacheDirectory: true,
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      const raw = await new File(res.assets[0].uri).text();
+      const data = JSON.parse(raw);
+      if (
+        !data ||
+        !Array.isArray(data.categories) ||
+        !Array.isArray(data.expenses) ||
+        !Array.isArray(data.budgets) ||
+        !Array.isArray(data.settings)
+      ) {
+        Alert.alert('Invalid backup', 'The selected file is not a valid backup.');
+        return;
+      }
+
+      Alert.alert(
+        'Restore backup?',
+        `This backup has ${data.expenses.length} expense(s). Current data will be replaced. Receipt photos are not included.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Restore',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await db.withTransactionAsync(async () => {
+                  await db.execAsync('DELETE FROM expenses; DELETE FROM budgets; DELETE FROM categories; DELETE FROM settings;');
+                  for (const c of data.categories) {
+                    await db.runAsync(
+                      'INSERT INTO categories (id, name, color, icon, parent_id) VALUES (?, ?, ?, ?, ?)',
+                      [c.id, c.name, c.color ?? null, c.icon, c.parent_id ?? null]
+                    );
+                  }
+                  for (const e of data.expenses) {
+                    await db.runAsync(
+                      'INSERT INTO expenses (id, amount, category_id, date, note, photo_uri, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                      [e.id, e.amount, e.category_id, e.date, e.note ?? null, null, e.created_at ?? null]
+                    );
+                  }
+                  for (const b of data.budgets) {
+                    await db.runAsync(
+                      'INSERT INTO budgets (id, category_id, amount) VALUES (?, ?, ?)',
+                      [b.id, b.category_id ?? null, b.amount]
+                    );
+                  }
+                  for (const s of data.settings) {
+                    await db.runAsync(
+                      'INSERT INTO settings (key, value) VALUES (?, ?)',
+                      [s.key, s.value]
+                    );
+                  }
+                });
+                const [nextName, nextBudget, nextCats] = await Promise.all([
+                  getSetting(db, 'name'),
+                  getBudget(db),
+                  getCategories(db),
+                ]);
+                setName(nextName || '');
+                setBudgetState(nextBudget);
+                setCategories(nextCats);
+                const savedTheme = data.settings.find((s) => s.key === 'theme')?.value;
+                if (savedTheme === 'light' || savedTheme === 'dark') await setTheme(savedTheme);
+                const savedSize = data.settings.find((s) => s.key === 'textSize')?.value;
+                await setTextSize(savedSize === 'small' || savedSize === 'large' ? savedSize : 'default');
+                Alert.alert('Restored', 'Backup restored successfully.');
+              } catch {
+                Alert.alert('Restore failed', 'Could not restore backup. Your current data is unchanged.');
+              }
+            },
+          },
+        ]
+      );
+    } catch {
+      Alert.alert('Invalid backup', 'Could not read the selected JSON file.');
+    }
   };
 
   const resetData = () => {
@@ -179,6 +299,25 @@ export default function SettingsScreen() {
           })}
         </View>
 
+        <Text style={styles.section}>Backup</Text>
+        <View style={styles.card}>
+          <Pressable style={styles.row} onPress={exportBackup} accessibilityRole="button">
+            <View style={styles.rowLeft}>
+              <Icons.Wallet fill={colors.charcoal} width={20} height={20} />
+              <Text style={styles.rowText}>Export backup</Text>
+            </View>
+            <Icons.CaretRight fill={colors.textSecondary} width={18} height={18} />
+          </Pressable>
+          <Pressable style={[styles.row, styles.rowBorder]} onPress={restoreBackup} accessibilityRole="button">
+            <View style={styles.rowLeft}>
+              <Icons.Categories fill={colors.charcoal} width={20} height={20} />
+              <Text style={styles.rowText}>Restore backup</Text>
+            </View>
+            <Icons.CaretRight fill={colors.textSecondary} width={18} height={18} />
+          </Pressable>
+        </View>
+        <Text style={styles.backupNote}>Receipt photos are not included in backups.</Text>
+
         <Text style={styles.section}>Data</Text>
         <Pressable style={styles.card} onPress={resetData} accessibilityRole="button">
           <View style={styles.row}>
@@ -209,33 +348,90 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
-      <Modal visible={modal !== null} transparent animationType="fade" onRequestClose={() => setModal(null)}>
+      <Modal visible={modal === 'name'} transparent animationType="fade" onRequestClose={() => setModal(null)}>
         <View style={styles.modalBg}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              {modal === 'name' ? 'Edit Name' : `Monthly Budget (${CURRENCY})`}
-            </Text>
+            <Text style={styles.modalTitle}>Edit Name</Text>
             <TextInput
               style={styles.input}
               value={draft}
               onChangeText={setDraft}
-              keyboardType={modal === 'budget' ? 'decimal-pad' : 'default'}
-              placeholder={modal === 'name' ? 'Your name' : '0 (no limit)'}
+              placeholder="Your name"
               placeholderTextColor={colors.textSecondary}
               autoFocus
             />
-            {modal === 'budget' && (
-              <>
-                <View style={styles.catBudgetHeader}>
-                  <Text style={styles.section}>Category sub-budgets (optional)</Text>
-                  <Text style={[styles.catSumText, budgetMismatch && { color: colors.expense }]}>
-                    {formatMoney(catSum)} / {formatMoney(totalBudgetVal)}
-                  </Text>
-                </View>
-                <ScrollView style={styles.catBudgetList} showsVerticalScrollIndicator={false}>
-                  {categories.map((c) => (
-                    <View key={c.id} style={styles.catBudgetRow}>
-                      <Text style={styles.catBudgetName} numberOfLines={1}>{c.name}</Text>
+            <View style={styles.modalActions}>
+              <Pressable style={styles.cancelBtn} onPress={() => setModal(null)}>
+                <Text style={styles.rowText}>Cancel</Text>
+              </Pressable>
+              <Pressable style={styles.saveBtn} onPress={saveModal}>
+                <Text style={styles.saveText}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={modal === 'budget'} transparent animationType="slide" onRequestClose={() => setModal(null)}>
+        <KeyboardAvoidingView
+          style={styles.sheetBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModal(null)} />
+          <View style={styles.budgetSheet}>
+            <View style={styles.sheetTop} {...budgetPan.panHandlers}>
+              <View style={styles.handle} />
+              <View style={styles.sheetHeader}>
+                <Text style={styles.modalTitle}>Monthly Budget</Text>
+                <Pressable
+                  onPress={() => setModal(null)}
+                  style={styles.closeBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                >
+                  <Icons.Close fill={colors.charcoal} width={22} height={22} />
+                </Pressable>
+              </View>
+            </View>
+
+            <ScrollView style={styles.budgetScroll} contentContainerStyle={styles.budgetScrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.section}>Total monthly budget</Text>
+              <View style={styles.currencyInputWrap}>
+                <Text style={styles.currencyPrefix}>{CURRENCY}</Text>
+                <TextInput
+                  style={styles.currencyInput}
+                  value={draft}
+                  onChangeText={setDraft}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={colors.textSecondary}
+                  autoFocus
+                />
+              </View>
+
+              <Text
+                style={[
+                  styles.summaryText,
+                  catSum > totalBudgetVal && { color: colors.warning },
+                ]}
+              >
+                {catSum > totalBudgetVal
+                  ? `Over by ${formatMoney(catSum - totalBudgetVal)}`
+                  : `Assigned ${formatMoney(catSum)} of ${formatMoney(totalBudgetVal)} · ${formatMoney(Math.max(0, totalBudgetVal - catSum))} unassigned`}
+              </Text>
+
+              <Text style={styles.section}>Category sub-budgets (optional)</Text>
+              {categories.map((c) => {
+                const Icon = Icons[c.icon] || Icons.Others;
+                const catColor = getCategoryColor(c.color, isDark);
+                return (
+                  <View key={c.id} style={styles.catBudgetRow}>
+                    <View style={[styles.catBadge, { backgroundColor: `${catColor}${isDark ? '29' : '20'}` }]}>
+                      <Icon fill={catColor} width={20} height={20} />
+                    </View>
+                    <Text style={styles.catBudgetName} numberOfLines={2}>{c.name}</Text>
+                    <View style={styles.catInputWrap}>
+                      <Text style={styles.currencyPrefix}>{CURRENCY}</Text>
                       <TextInput
                         style={styles.catBudgetInput}
                         value={catDrafts[c.id] || ''}
@@ -245,29 +441,29 @@ export default function SettingsScreen() {
                         placeholderTextColor={colors.textSecondary}
                       />
                     </View>
-                  ))}
-                </ScrollView>
-                {budgetMismatch && (
-                  <Text style={[styles.mismatchHint, { color: colors.expense }]}>
-                    Category budgets must sum to {formatMoney(totalBudgetVal)}
-                  </Text>
-                )}
-              </>
-            )}
-            <View style={styles.modalActions}>
+                  </View>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.sheetFooter}>
               <Pressable style={styles.cancelBtn} onPress={() => setModal(null)}>
                 <Text style={styles.rowText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.saveBtn, budgetMismatch && { opacity: 0.4 }]}
+                style={[
+                  styles.budgetSaveBtn,
+                  { backgroundColor: colors.tabActive },
+                  budgetMismatch && { opacity: 0.4 },
+                ]}
                 disabled={budgetMismatch}
                 onPress={saveModal}
               >
-                <Text style={styles.saveText}>Save</Text>
+                <Text style={[styles.budgetSaveText, { color: isDark ? '#0F1318' : '#FFFFFF' }]}>Save</Text>
               </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -275,37 +471,271 @@ export default function SettingsScreen() {
 
 const makeStyles = (colors, fonts, type) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, gap: spacing.sm },
-    title: { ...fonts.bold, fontSize: type.display, color: colors.textPrimary, marginBottom: spacing.xs },
-    profileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, borderWidth: 1, borderColor: colors.border },
-    avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
-    profileName: { flex: 1, ...fonts.bold, fontSize: type.title, color: colors.textPrimary },
-    section: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary, marginTop: spacing.xs },
-    card: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.md },
-    rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-    rowLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    rowRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    rowText: { ...fonts.semibold, fontSize: type.body, color: colors.textPrimary },
-    rowValue: { ...fonts.semibold, fontSize: type.body, color: colors.textSecondary, ...numeric },
-    segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.chip, padding: 4, borderWidth: 1, borderColor: colors.border },
-    segBtn: { flex: 1, paddingVertical: spacing.xs + 4, borderRadius: radius.chip, alignItems: 'center' },
-    segText: { ...fonts.semibold, fontSize: type.sm, color: colors.textPrimary },
-    modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.lg },
-    modalCard: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, gap: spacing.md },
-    modalTitle: { ...fonts.bold, fontSize: type.stat, color: colors.textPrimary },
-    input: { ...fonts.regular, fontSize: type.body, color: colors.textPrimary, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, padding: spacing.md },
-    catBudgetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    catSumText: { ...fonts.semibold, fontSize: type.sm, color: colors.textSecondary, ...numeric },
-    catBudgetList: { maxHeight: 230 },
-    catBudgetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.xs, gap: spacing.sm },
-    catBudgetName: { flex: 1, ...fonts.regular, fontSize: type.body, color: colors.textPrimary },
-    catBudgetInput: { width: 96, ...fonts.semibold, fontSize: type.body, color: colors.textPrimary, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, textAlign: 'right', ...numeric },
-    mismatchHint: { ...fonts.regular, fontSize: type.sm },
-    modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
-    cancelBtn: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-    saveBtn: { backgroundColor: colors.charcoal, borderRadius: radius.input, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-    saveText: { fontFamily: fonts.semibold, color: colors.onCharcoal },
+    ...makeCommonStyles(colors),
+    content: {
+      padding: spacing.md,
+      gap: spacing.sm
+    },
+    title: {
+      ...fonts.bold,
+      fontSize: type.display,
+      color: colors.textPrimary,
+      marginBottom: spacing.xs,
+    },
+    profileCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    avatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.fill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: {
+      ...fonts.bold,
+      fontSize: type.stat,
+      color: colors.textPrimary,
+    },
+    profileName: {
+      flex: 1,
+      ...fonts.bold,
+      fontSize: type.title,
+      color: colors.textPrimary,
+    },
+    section: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+      marginTop: spacing.xs,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: spacing.md,
+    },
+    rowBorder: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    rowLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    rowRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    rowText: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    rowValue: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textSecondary,
+      ...numeric,
+    },
+    segment: {
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+      borderRadius: radius.chip,
+      padding: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    segBtn: {
+      flex: 1,
+      paddingVertical: spacing.xs + 4,
+      borderRadius: radius.chip,
+      alignItems: 'center',
+    },
+    segText: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textPrimary,
+    },
+    modalTitle: {
+      ...fonts.bold,
+      fontSize: type.stat,
+      color: colors.textPrimary,
+    },
+    input: {
+      ...fonts.regular,
+      fontSize: type.body,
+      color: colors.textPrimary,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      padding: spacing.md,
+    },
+    sheetBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      justifyContent: 'flex-end',
+    },
+    budgetSheet: {
+      maxHeight: '90%',
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingTop: spacing.sm,
+    },
+    sheetTop: {
+      paddingHorizontal: spacing.md,
+      gap: spacing.xs,
+    },
+    handle: {
+      width: 36,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      alignSelf: 'center',
+    },
+    sheetHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    closeBtn: {
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    budgetScroll: {
+      flexShrink: 1,
+    },
+    budgetScrollContent: {
+      paddingHorizontal: spacing.md,
+      paddingBottom: spacing.md,
+      gap: spacing.sm,
+    },
+    currencyInputWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.md,
+    },
+    currencyPrefix: {
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textSecondary,
+      marginRight: spacing.xs,
+    },
+    currencyInput: {
+      flex: 1,
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+      paddingVertical: spacing.md,
+      ...numeric,
+    },
+    summaryText: {
+      ...fonts.semibold,
+      fontSize: type.sm,
+      color: colors.textSecondary,
+      ...numeric,
+    },
+    catBudgetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 56,
+      paddingVertical: spacing.xs,
+      gap: spacing.sm,
+    },
+    catBadge: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    catBudgetName: {
+      flex: 1,
+      ...fonts.regular,
+      fontSize: type.body,
+      color: colors.textPrimary,
+    },
+    catInputWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      width: 112,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.sm,
+    },
+    catBudgetInput: {
+      flex: 1,
+      ...fonts.semibold,
+      fontSize: type.body,
+      color: colors.textPrimary,
+      paddingVertical: spacing.xs + 2,
+      textAlign: 'right',
+      ...numeric,
+    },
+    sheetFooter: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    budgetSaveBtn: {
+      minHeight: 48,
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    budgetSaveText: {
+      ...fonts.semibold,
+      fontSize: type.body,
+    },
+    backupNote: {
+      ...fonts.regular,
+      fontSize: type.xs,
+      color: colors.textSecondary,
+      marginTop: -spacing.xs + 2,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: spacing.sm,
+    },
+    cancelBtn: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    saveBtn: {
+      backgroundColor: colors.charcoal,
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    saveText: {
+      ...fonts.semibold,
+      color: colors.onCharcoal,
+    },
   });
